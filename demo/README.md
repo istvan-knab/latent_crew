@@ -17,7 +17,11 @@ demo/realsense_stream.sh            # q or Esc quits
 demo/realsense_stream.sh --sudo     # macOS: if the camera is not found or USB access is refused
 ```
 
-Supported: macOS 15+ on Apple Silicon, Linux x86_64 and Windows, Python 3.14. Use a USB 3 capable port and cable. Details: the "Demo" section of the [main README](../README.md).
+- **SDK:** comes from the optional `camera` extra in `pyproject.toml` (`pyrealsense2-macosx` on macOS, `pyrealsense2` on Linux/Windows); plain `uv sync` and Docker leave it out.
+- **Supported:** macOS 15+ on Apple Silicon, Linux x86_64 and Windows, Python 3.14. Linux aarch64 (e.g. the DGX Spark) has no wheel; build librealsense from source there.
+- **macOS USB access:** if the camera is not found or access is refused, run `demo/realsense_stream.sh --sudo`. It installs the environment as your user and only runs the viewer as root.
+- **USB 3:** use a USB 3 capable USB-C port and cable, ideally without a hub; over USB 2 the depth stream fails to start or only runs at low resolution and frame rate.
+- **Options:** `--width`, `--height`, `--fps`, `--max-depth` (metres at the far end of the colour scale).
 
 ## Models
 
