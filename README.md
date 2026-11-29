@@ -51,6 +51,20 @@ The methods are trained and evaluated on the indoor RGB-D dataset **SUN RGB-D** 
 | **Training** | NVIDIA DGX Spark, bf16 AMP, experiments and sweeps tracked in Weights & Biases |
 | **Real-world evaluation** | Live inference on an Intel RealSense D435i RGB-D camera |
 
+## 🗺️ Project plan
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/roadmap-dark.png">
+    <img alt="Project plan: create repo, prepare data, then basic and hyperparameter-optimised segmentation and detection in parallel, merged into deploy to camera" src="assets/roadmap-light.png" width="90%">
+  </picture>
+</p>
+
+| Milestone | Content | Where | Status |
+| --- | --- | --- | --- |
+| 1 | Data sources and download scripts, data exploration and visualisation, train/validation/test data preparation | [`docs/milestones/milestone_1.ipynb`](docs/milestones/milestone_1.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/istvan-knab/latent_crew/blob/main/docs/milestones/milestone_1.ipynb)<br>Data code and description: [`data/`](data/README.md) | ✅ Done |
+| 2 | Segmentation baseline, training-optimisation experiments and hyperparameter sweep | [`configs/experiments/`](configs/experiments), [Segmentation](#-segmentation) | ✅ Done |
+
 ## ⚡ How to run the training
 
 Both trainings run in one of two ways, with the same scripts and configs. Run every command from the repository root.
@@ -91,13 +105,6 @@ scripts/train_detection.sh configs/detection.yaml
 ```
 
 Any experiment config works in place of the baseline (e.g. `configs/experiments/dice_ce.yaml`). Checkpoints land in `checkpoints/<experiment.name>/`, metrics in Weights & Biases. Details: [Getting started](#-getting-started) and [Segmentation](#-segmentation).
-
-## 🗺️ Milestones
-
-| Milestone | Content | Where | Status |
-| --- | --- | --- | --- |
-| 1 | Data sources and download scripts, data exploration and visualisation, train/validation/test data preparation | [`docs/milestones/milestone_1.ipynb`](docs/milestones/milestone_1.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/istvan-knab/latent_crew/blob/main/docs/milestones/milestone_1.ipynb)<br>Data code and description: [`data/`](data/README.md) | ✅ Done |
-| 2 | Segmentation baseline and training-optimisation experiments | [`configs/experiments/`](configs/experiments), [Segmentation](#-segmentation) | 🚧 In progress |
 
 ## 🚀 Getting started
 
@@ -140,7 +147,7 @@ If it prints `False`, a CUDA error or an unsupported-capability warning, install
 <details>
 <summary><b>Milestone 1 notebook</b></summary>
 
-Open the notebook in Colab with the button in the [Milestones](#-milestones) table, or locally:
+Open the notebook in Colab with the button in the milestone table under [Project plan](#%EF%B8%8F-project-plan), or locally:
 
 ```bash
 pip install -r data/requirements.txt matplotlib ipykernel
@@ -283,7 +290,7 @@ demo/realsense_stream.sh
 ## 📁 Repository structure
 
 ```
-assets/     README banner and the script that draws it (make_banner.py)
+assets/     README banner and roadmap images and the scripts that draw them
 configs/    YAML configs: segmentation.yaml baseline, experiments/, sweeps/
 data/       dataset download, preparation and evaluation (see data/README.md)
 demo/       live camera demo (RealSense viewer, demo checkpoints)
