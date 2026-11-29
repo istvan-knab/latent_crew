@@ -1,26 +1,22 @@
 <p align="center">
+  <img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14">
+  <img src="https://img.shields.io/badge/uv-managed-DE5FE9?logo=uv&logoColor=white" alt="uv">
+  <img src="https://img.shields.io/badge/PyTorch-DeepLabV3%2B-EE4C2C?logo=pytorch&logoColor=white" alt="PyTorch DeepLabV3+">
+  <img src="https://img.shields.io/badge/Ultralytics-YOLO26-111F68?logo=ultralytics&logoColor=white" alt="Ultralytics YOLO26">
+  <img src="https://img.shields.io/badge/W%26B-tracked-FFBE00?logo=weightsandbiases&logoColor=black" alt="Weights & Biases">
+  <br>
+  <img src="https://img.shields.io/badge/dataset-SUN%20RGB--D-6f42c1" alt="SUN RGB-D">
+  <img src="https://img.shields.io/badge/camera-Intel%20RealSense%20D435i-0071C5?logo=intel&logoColor=white" alt="Intel RealSense D435i">
+  <img src="https://img.shields.io/badge/GPU-NVIDIA%20DGX%20Spark-76B900?logo=nvidia&logoColor=white" alt="NVIDIA DGX Spark">
+  <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
     <img alt="Latent Crew: letters shown as detection boxes and segmentation masks" src="assets/banner-light.png" width="100%">
   </picture>
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/python-3.14-blue?logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/PyTorch-DeepLabV3%2B-EE4C2C?logo=pytorch&logoColor=white" alt="PyTorch">
-  <img src="https://img.shields.io/badge/W%26B-tracked-FFBE00?logo=weightsandbiases&logoColor=black" alt="Weights & Biases">
-  <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
-  <img src="https://img.shields.io/badge/license-MIT-green" alt="License">
-</p>
-
-<p align="center">
-  <a href="#-goal-of-the-project">Goal</a> ·
-  <a href="#-how-to-run-the-training">How to run</a> ·
-  <a href="#-milestones">Milestones</a> ·
-  <a href="#-getting-started">Getting started</a> ·
-  <a href="#-segmentation">Segmentation</a> ·
-  <a href="#-live-demo">Live demo</a> ·
-  <a href="#-repository-structure">Structure</a>
 </p>
 
 ## 👥 Team
