@@ -18,6 +18,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.patheffects as pe
 import numpy as np
 
 from make_banner import THEMES, Theme  # shared light/dark colours
@@ -25,6 +26,9 @@ from make_banner import THEMES, Theme  # shared light/dark colours
 LANE_Y = {"main": 0.0, "seg": 1.0, "det": -1.0}  # vertical position of each branch
 STATUS_COLOR = {"done": "bed", "todo": "table"}  # palette keys from the banner: green / blue
 DOT_RADIUS = 0.17
+OUTLINE = "#000000"  # black outline around every line and dot
+LINE_W = 4  # width of the coloured edge lines
+OUTLINED = [pe.Stroke(linewidth=LINE_W + 3, foreground=OUTLINE), pe.Normal()]
 
 
 @dataclass
@@ -66,8 +70,9 @@ def edge(ax, x0: float, y0: float, x1: float, y1: float, theme: Theme, status: s
     """One edge between two dots, coloured by the status of the dot it leads to."""
     color, dashed = theme.palette[STATUS_COLOR[status]], status != "done"
     xs, ys = curve(x0, y0, x1, y1) if y0 != y1 else (np.linspace(x0, x1, 60), np.full(60, y0))
-    ax.plot(*trimmed(xs, ys), color=color, lw=4, solid_capstyle="round",
-            dash_capstyle="round", linestyle=(0, (2, 1.5)) if dashed else "-")
+    ax.plot(*trimmed(xs, ys), color=color, lw=LINE_W, solid_capstyle="round",
+            dash_capstyle="round", linestyle=(0, (2, 1.5)) if dashed else "-",
+            path_effects=OUTLINED)
 
 
 def draw_edges(ax, theme: Theme) -> None:
@@ -90,7 +95,14 @@ def draw_dot(ax, m: Milestone, theme: Theme) -> None:
     color = theme.palette[STATUS_COLOR[m.status]]
     y = LANE_Y[m.lane]
     face = color if m.status == "done" else "none"
+    # black ring under the coloured ring = outline on both sides of it
+    ax.add_patch(plt.Circle((m.x, y), DOT_RADIUS, facecolor=face, edgecolor=OUTLINE, lw=7, zorder=3))
     ax.add_patch(plt.Circle((m.x, y), DOT_RADIUS, facecolor=face, edgecolor=color, lw=3.5, zorder=3))
+    if m.status == "done":  # checkmark inside done dots
+        r = DOT_RADIUS
+        ax.plot([m.x - 0.45 * r, m.x - 0.1 * r, m.x + 0.5 * r], [y + 0.0 * r, y - 0.35 * r, y + 0.4 * r],
+                color="white", lw=3.2, solid_capstyle="round", solid_joinstyle="round", zorder=4,
+                path_effects=[pe.Stroke(linewidth=5, foreground=OUTLINE), pe.Normal()])
     # labels: above the seg lane, below the det lane, alternating on main
     if m.lane == "seg":
         ax.text(m.x, y + 0.32, m.title, ha="center", va="bottom", color=theme.text, fontsize=12,

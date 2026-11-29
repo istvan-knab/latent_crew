@@ -13,10 +13,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-    <img alt="Latent Crew: letters shown as detection boxes and segmentation masks" src="assets/banner-light.png" width="100%">
-  </picture>
+  <img alt="Latent Crew: letters shown as detection boxes and segmentation masks" src="assets/banner-light.png" width="100%">
 </p>
 
 ## 👥 Team
@@ -54,10 +51,7 @@ The methods are trained and evaluated on the indoor RGB-D dataset **SUN RGB-D** 
 ## 🗺️ Project plan
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/roadmap-dark.png">
-    <img alt="Project plan: create repo, prepare data, then basic and hyperparameter-optimised segmentation and detection in parallel, merged into deploy to camera" src="assets/roadmap-light.png" width="90%">
-  </picture>
+  <img alt="Project plan: create repo, prepare data, then basic and hyperparameter-optimised segmentation and detection in parallel, merged into deploy to camera" src="assets/roadmap-light.png" width="90%">
 </p>
 
 | Milestone | Content | Where | Status |
@@ -304,3 +298,17 @@ tests/      pytest suite
 ## 📄 License
 
 [MIT](LICENSE)
+
+---
+
+<table align="center">
+  <tr>
+    <td align="center">
+      <a href="https://forge.coreweave.com/wandb/istvan-knab-hun-ren-sztaki/latent-crew">
+        <img src="https://img.shields.io/badge/Weights_%26_Biases-Check_run_results-FFBE00?style=for-the-badge&logo=weightsandbiases&logoColor=black" alt="Check run results on Weights & Biases">
+      </a>
+      <br>
+      <sub>All training runs, sweeps and model artifacts of the project</sub>
+    </td>
+  </tr>
+</table>
