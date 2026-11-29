@@ -1,109 +1,121 @@
-# Latent Crew
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
+    <img alt="Latent Crew: letters shown as detection boxes and segmentation masks" src="assets/banner-light.png" width="100%">
+  </picture>
+</p>
 
-![Python](https://img.shields.io/badge/python-3.14-blue?logo=python&logoColor=white)
-![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-green)
-![Maintained](https://img.shields.io/badge/maintained-yes-brightgreen)
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.14-blue?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/PyTorch-DeepLabV3%2B-EE4C2C?logo=pytorch&logoColor=white" alt="PyTorch">
+  <img src="https://img.shields.io/badge/W%26B-tracked-FFBE00?logo=weightsandbiases&logoColor=black" alt="Weights & Biases">
+  <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="License">
+</p>
 
-**Team name:** Latent Crew
+<p align="center">
+  <a href="#-goal-of-the-project">Goal</a> ·
+  <a href="#-how-to-run-the-training">How to run</a> ·
+  <a href="#-milestones">Milestones</a> ·
+  <a href="#-getting-started">Getting started</a> ·
+  <a href="#-segmentation">Segmentation</a> ·
+  <a href="#-live-demo">Live demo</a> ·
+  <a href="#-repository-structure">Structure</a>
+</p>
 
-## Team
+## 👥 Team
 
-| | | | |
-| --- | --- | --- | --- |
-| **Name** | Istvan Gellert Knab | Botond Veress | Agoston Horvath |
-| **Neptun code** | BWKUGQ | H2J0GS | GI41M1 |
+<table align="center">
+  <tr>
+    <td align="center" width="200">
+      <a href="https://github.com/istvan-knab"><img src="https://github.com/istvan-knab.png?size=200" width="100" alt="István Gellért Knáb"><br><b>István Gellért Knáb</b></a><br>
+      <sub>Neptun: BWKUGQ</sub>
+    </td>
+    <td align="center" width="200">
+      <a href="https://github.com/veressboti"><img src="https://github.com/veressboti.png?size=200" width="100" alt="Botond Veress"><br><b>Botond Veress</b></a><br>
+      <sub>Neptun: H2J0GS</sub>
+    </td>
+    <td align="center" width="200">
+      <a href="https://github.com/hnotsoga"><img src="https://github.com/hnotsoga.png?size=200" width="100" alt="Ágoston Horváth"><br><b>Ágoston Horváth</b></a><br>
+      <sub>Neptun: GI41M1</sub>
+    </td>
+  </tr>
+</table>
 
-## Project
+## 🎯 Goal of the project
 
-Latent Crew builds 3D object detection and segmentation for indoor scenes on two RGB-D datasets, **SUN RGB-D** and **NYU Depth V2**. Only SUN RGB-D has 3D bounding box annotations, so it is the only one suitable for 3D object detection; NYU Depth V2 has semantic and instance masks only and is used for segmentation. The central idea is that one camera stream can be processed in several ways, so that different kinds of information are extracted from the same input: what objects are in the scene (semantic and instance segmentation) and where they are in 3D (3D bounding boxes).
+The goal of the team is to develop deep learning based computer vision methods that recognise given objects and locate them in 2D, determining both their position and their extent in the image. We approach this task in two complementary ways: with **object detection**, which describes each object by a class label and a bounding box, and with **semantic segmentation**, which assigns a class label to every pixel.
 
-Plan:
+The methods are trained and evaluated on the indoor RGB-D dataset **SUN RGB-D** (37 classes), with **NYU Depth V2** as an additional test set. The models start from pretrained backbones (transfer learning) to keep the computational cost low, and are improved step by step with training-optimisation techniques (loss functions, regularisation, augmentation, hyperparameter sweeps) measured against a common baseline. Finally, the performance of the trained neural networks is evaluated on a real Intel RealSense D435i depth camera, running live on its RGB-D stream, to show how well they transfer from the dataset to real-world scenes.
 
-1. **Data**: download and prepare both datasets with train, validation and test inputs (RGB, depth) and outputs (segmentation masks for both datasets, 3D boxes for SUN RGB-D only).
-2. **Models with transfer learning**: start from pretrained backbones to keep the computational cost low.
-3. **Training and optimisation**: train the models, and improve them with [Weights & Biases](https://wandb.ai) sweeps and different hyperparameter optimisation methods.
-4. **Simulation demo**: put the algorithms on a MicroDuck robot trained with a PPO policy in Isaac Sim. While the robot is steered through the built environment, it detects and segments the objects around it. If time runs out, the same is shown on a few pre-recorded videos.
+| | |
+|---|---|
+| **Data** | SUN RGB-D (RGB + depth, 37 classes); NYU Depth V2 as extra test set |
+| **Segmentation model** | DeepLabV3+ with a ResNet-50 encoder (`segmentation-models-pytorch`), 4-channel RGB-D input |
+| **Training** | NVIDIA DGX Spark, bf16 AMP, experiments and sweeps tracked in Weights & Biases |
+| **Real-world evaluation** | Live inference on an Intel RealSense D435i RGB-D camera |
 
-## Milestones
+## ⚡ How to run the training
+
+Both trainings run in one of two ways, with the same scripts and configs. Run every command from the repository root.
+
+| | Where | When to use |
+|---|---|---|
+| **Docker** (recommended) | `latent-crew` Compose service, plus `docker/docker-compose.gpu.yml` for GPU access | GPU training, e.g. on the DGX Spark; reproducible reference environment |
+| **uv** | local Python 3.14 environment from `uv.lock` | quick local runs and debugging (CPU or a local GPU) |
+
+Once, before the first run:
+
+```bash
+cp .env.example .env                                     # fill in WANDB_API_KEY (or set logging.mode: disabled)
+docker compose -f docker/docker-compose.yml build        # Docker
+uv sync                                                  # or: uv
+```
+
+The first run downloads and prepares SUN RGB-D automatically (~7 GB download, 40 GB free space needed).
+
+**Semantic segmentation** (DeepLabV3+ ResNet-50, RGB-D), config `configs/segmentation.yaml`:
+
+```bash
+# Docker + GPU (DGX Spark)
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml run --rm latent-crew \
+  scripts/train_segmentation.sh configs/segmentation.yaml
+# uv
+scripts/train_segmentation.sh configs/segmentation.yaml
+```
+
+**2D object detection** (YOLO26, RGB), config `configs/detection.yaml`:
+
+```bash
+# Docker + GPU (DGX Spark)
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml run --rm latent-crew \
+  scripts/train_detection.sh configs/detection.yaml
+# uv
+scripts/train_detection.sh configs/detection.yaml
+```
+
+Any experiment config works in place of the baseline (e.g. `configs/experiments/dice_ce.yaml`). Checkpoints land in `checkpoints/<experiment.name>/`, metrics in Weights & Biases. Details: [Getting started](#-getting-started) and [Segmentation](#-segmentation).
+
+## 🗺️ Milestones
 
 | Milestone | Content | Where | Status |
 | --- | --- | --- | --- |
-| 1 | Data sources and download scripts, data exploration and visualisation, train/validation/test data preparation | Notebook: [`docs/milestones/milestone_1.ipynb`](docs/milestones/milestone_1.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/istvan-knab/latent_crew/blob/main/docs/milestones/milestone_1.ipynb)<br>Data code and description: [`data/`](data/README.md) | Done |
-| 2 | - | - | Coming soon |
+| 1 | Data sources and download scripts, data exploration and visualisation, train/validation/test data preparation | [`docs/milestones/milestone_1.ipynb`](docs/milestones/milestone_1.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/istvan-knab/latent_crew/blob/main/docs/milestones/milestone_1.ipynb)<br>Data code and description: [`data/`](data/README.md) | ✅ Done |
+| 2 | Segmentation baseline and training-optimisation experiments | [`configs/experiments/`](configs/experiments), [Segmentation](#-segmentation) | 🚧 In progress |
 
-## Repo structure
+## 🚀 Getting started
 
-```
-data/       Dataset download, preparation and evaluation; data/README.md describes the data
-docs/       Documentation; docs/milestones/ holds one notebook per milestone
-docker/     Dockerfile, docker-compose.yml
-scripts/    entry-point shell scripts (train/test per task, full app)
-configs/    YAML config files
-src/        latent_crew Python package (data, models, training, evaluation, utils)
-app/        web app
-temp/       2D MNIST baseline classifier (TensorFlow, W&B) used to try out the training workflow
-```
-
-Main files:
-
-| File | Function |
-| --- | --- |
-| `docs/milestones/milestone_1.ipynb` | Milestone 1 notebook: documents both datasets (source, labels, quality, analysis) with plots; has an "Open in Colab" button |
-| `data/scripts/collect_data.py` | Downloads, verifies, extracts and prepares the datasets; writes the train/val/test split (`index.jsonl`) and the SUN RGB-D 3D boxes (`boxes3d.jsonl`) |
-| `data/scripts/data_evaluation.py` | Checks the prepared data (files, formats, labels, alignment, duplicates) and writes `data/reports/` |
-| `data/src/` | Library code: `DataCollector`, `DataEvaluator`, config, file readers |
-| `data/config.toml` | Paths, datasets, train/val split ratio and seed |
-| `data/manifests/datasets.json` | Download URLs, sizes and SHA-256 of the dataset files |
-| `data/reports/data_evaluation.md` | Result of the last data evaluation |
-| `pyproject.toml`, `uv.lock` | Python environment of the `latent_crew` package |
-| `docker/Dockerfile`, `docker/docker-compose.yml` | Reference Docker environment |
-| `configs/default.yaml`, `scripts/*.sh`, `src/latent_crew/` | Training and evaluation skeleton for the next milestones (not implemented yet) |
-
-## Software environment
-
-- Python 3.14 (pinned in `.python-version`)
-- Package manager: [uv](https://docs.astral.sh/uv/)
-- Dependencies: declared in `pyproject.toml`, exact versions locked in `uv.lock` (PyTorch, torchvision, Open3D, OpenCV, NumPy, SciPy)
-- Reference environment: the Docker image built from `docker/Dockerfile` (recommended for reproducibility)
-- TODO: confirm the CUDA/cuDNN version used for training
-
-## 🚀 How to run
-
-### Milestone 1
-
-Milestone 1 is the notebook **`docs/milestones/milestone_1.ipynb`**. Open it in Colab with the button in the [Milestones](#milestones) table, or locally:
+**Environment:** Python 3.14 (pinned in `.python-version`), [uv](https://docs.astral.sh/uv/) as package manager, dependencies declared in `pyproject.toml` and locked in `uv.lock`. The Docker image built from `docker/Dockerfile` is the reference environment. Every command below runs either locally with uv or in the `latent-crew` Compose service; run them from the repository root.
 
 ```bash
-pip install -r data/requirements.txt matplotlib ipykernel
-python data/scripts/collect_data.py        # download and prepare the data (about 10 GB, 40 GB free space)
-python data/scripts/data_evaluation.py     # data checks, writes data/reports/
-jupyter notebook docs/milestones/milestone_1.ipynb
+uv sync                                                  # local
+docker compose -f docker/docker-compose.yml build        # Docker
 ```
 
-The notebook shows the stored results of the data pipeline; the data description and options (train/val/test ratio, 3D boxes) are in [`data/README.md`](data/README.md). On Colab the first cell can run the pipeline (`RUN_PIPELINE = True`).
+Put your Weights & Biases key in `.env` (`cp .env.example .env`, then fill in `WANDB_API_KEY`; `.env` is gitignored), or log in once with `uv run wandb login`. To train without W&B set `logging.mode: disabled`.
 
-### Later milestones (training, testing, app)
-
-The commands below belong to the next milestones; the training and evaluation code is not implemented yet.
-
-Every command can be run locally (with uv) or inside Docker. The same `latent-crew` Compose service runs every script.
-
-### Setup
-
-Local (uv):
-
-```bash
-uv sync
-```
-
-Docker:
-
-```bash
-docker compose -f docker/docker-compose.yml build
-```
-
-### Running on an NVIDIA GPU (DGX Spark)
+<details>
+<summary><b>Running on an NVIDIA GPU (DGX Spark)</b></summary>
 
 The base Compose file has no GPU access, so it also runs on machines without an NVIDIA GPU (e.g. macOS). On a GPU machine add `docker/docker-compose.gpu.yml` (needs the NVIDIA Container Toolkit on the host, which DGX OS ships). Without it the container does not see the GPU, and with `hardware.device: cuda` training stops with `CUDA is not available` instead of silently training on the CPU.
 
@@ -119,7 +131,7 @@ docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml run
 
 If it prints `False`, a CUDA error or an unsupported-capability warning, install torch from the PyTorch CUDA index instead (configure it in `pyproject.toml` via `[tool.uv.index]` / `[tool.uv.sources]`, limited to Linux so macOS still resolves).
 
-**2. Before the first training run:**
+**Before the first training run:**
 
 - **Weights & Biases:** copy `.env.example` to `.env` in the repository root and fill in `WANDB_API_KEY` (`.env` is gitignored, never commit it). Docker Compose passes it into the container (`env_file`), and the train/test scripts load it for local runs too. Without it, the container asks for the key interactively and forgets it when it is removed. Without W&B: `logging.mode: disabled` (or `offline`, sync later with `wandb sync`).
 - **Data:** the first run downloads SUN RGB-D (~7 GB) and prepares it (~11 min); at least 40 GB of free disk space is needed (the collector checks it). Later runs reuse `data/processed/` and download nothing.
@@ -127,31 +139,47 @@ If it prints `False`, a CUDA error or an unsupported-capability warning, install
 - **Shared memory:** Compose gives the container `shm_size: 8gb`, because DataLoader workers pass batches through `/dev/shm` and Docker's 64 MB default fails with `unable to allocate shared memory(shm) ... No space left on device`. With plain `docker run`, add `--shm-size=8g`.
 - **Pretrained weights:** the ImageNet encoder weights are downloaded on first use. Locally they are cached; in Docker there is no cache volume yet, so every container run downloads them again (slower start, not an error).
 
-**3. Train:**
+</details>
+
+<details>
+<summary><b>Milestone 1 notebook</b></summary>
+
+Open the notebook in Colab with the button in the [Milestones](#-milestones) table, or locally:
+
+```bash
+pip install -r data/requirements.txt matplotlib ipykernel
+python data/scripts/collect_data.py        # download and prepare the data (about 10 GB, 40 GB free space)
+python data/scripts/data_evaluation.py     # data checks, writes data/reports/
+jupyter notebook docs/milestones/milestone_1.ipynb
+```
+
+The notebook shows the stored results of the data pipeline; the data description and options (train/val/test ratio, 3D boxes) are in [`data/README.md`](data/README.md). On Colab the first cell can run the pipeline (`RUN_PIPELINE = True`).
+
+</details>
+
+## 🧩 Segmentation
+
+Segmentation is configured in `configs/segmentation.yaml`: dataset, encoder, decoder, input modalities (RGB or RGB-D), hyperparameters and W&B logging. Options and best practices: [docs/segmentation_models.md](docs/segmentation_models.md).
+
+### Train
 
 ```bash
 scripts/train_segmentation.sh configs/segmentation.yaml
+# on the DGX Spark (GPU)
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml run --rm latent-crew \
+  scripts/train_segmentation.sh configs/segmentation.yaml
 ```
 
-```bash
-docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml run --rm latent-crew scripts/train_segmentation.sh configs/segmentation.yaml
-```
+At start the script checks `data/processed/<dataset>/index.jsonl` and the files it lists. If something is missing, it runs `data/scripts/collect_data.py` for that dataset (download, verify, extract, prepare; resumable, needs ~40 GB free space). Only `sunrgbd` is supported.
 
-### Train segmentation
+Early stopping: `training.early_stopping_patience: 10` (in `configs/segmentation.yaml`) stops after 10 validations without a val mIoU gain; 0 turns it off. The best checkpoint is kept either way.
 
-Segmentation uses its own config, `configs/segmentation.yaml`: dataset, encoder, decoder, input modalities (RGB or RGB-D), hyperparameters and W&B logging. Options and best practices: [docs/segmentation_models.md](docs/segmentation_models.md).
+Checkpoints go to `checkpoints/<experiment.name>/` (`best.pt` by validation mIoU, `last.pt`, `config.yaml`). Validation uses the `val` split of `index.jsonl` (SUN RGB-D: 528 images, a fixed seeded 10 % of the official train set, set by `[split] val_ratio` in `data/config.toml`); training uses the remaining 4757 `train` images. The test split is only used by the test script.
 
-At start the script checks `data/processed/<dataset>/index.jsonl` and the files it lists. If everything is there, it is used as is; only if something is missing does it run `data/scripts/collect_data.py` for that dataset (download, verify, extract, prepare; resumable, needs ~40 GB free space). Only `sunrgbd` is supported.
+After successful training, the run logs a W&B artifact of type `model`, named `segmentation-<run_id>`, containing `best.pt`, `last.pt` and `config.yaml`. Find it in the run's **Artifacts** tab; its metadata includes the model specification, best validation mIoU and best epoch. Both checkpoints include the weights, model specification, class names and configuration needed to rebuild the network. With `logging.mode: online` the artifact is uploaded; `offline` stages it for later `wandb sync`, and `disabled` keeps only the local checkpoints. Existing checkpoints are not uploaded retroactively.
 
-Put your Weights & Biases key in `.env` (`cp .env.example .env`, then fill in `WANDB_API_KEY`), or log in once locally with `uv run wandb login`; set `logging.mode: disabled` to train without W&B.
-
-```bash
-scripts/train_segmentation.sh configs/segmentation.yaml
-```
-
-```bash
-docker compose -f docker/docker-compose.yml run --rm latent-crew scripts/train_segmentation.sh configs/segmentation.yaml
-```
+<details>
+<summary><b>W&B dashboard sections</b></summary>
 
 The W&B dashboard of a training run has fixed sections (`src/latent_crew/utils/wandb_sections.py`):
 
@@ -162,9 +190,11 @@ The W&B dashboard of a training run has fixed sections (`src/latent_crew/utils/w
 | `samples/` | the same `logging.num_sample_images` validation images every epoch: RGB, depth, ground truth, prediction, ground-truth overlay, prediction overlay |
 | `optim/` | per-iteration training loss and learning rate per parameter group |
 
-Early stopping: `training.early_stopping_patience: 10` (in `configs/segmentation.yaml`) stops after 10 validations without a val mIoU gain; 0 turns it off. The best checkpoint is kept either way.
+</details>
 
-**Experiments.** `configs/experiments/*.yaml` change one thing each against the baseline `configs/segmentation.yaml` (they inherit it with `base:` and only list the change); each gets its own `experiment.name`, so checkpoints and W&B runs stay separate:
+### Experiments
+
+`configs/experiments/*.yaml` change one thing each against the baseline `configs/segmentation.yaml` (they inherit it with `base:` and only list the change); each gets its own `experiment.name`, so checkpoints and W&B runs stay separate. Train one like the baseline, e.g. `scripts/train_segmentation.sh configs/experiments/dice_ce.yaml`.
 
 | Config | Change |
 |---|---|
@@ -172,21 +202,35 @@ Early stopping: `training.early_stopping_patience: 10` (in `configs/segmentation
 | `configs/experiments/class_weighting.yaml` | median-frequency class weights in the CE loss |
 | `configs/experiments/dice_ce.yaml` | `training.loss: dice_ce` (cross-entropy + soft Dice) |
 | `configs/experiments/strong_aug.yaml` | scale 0.5–2.5, colour jitter 0.4 |
+| `configs/experiments/weight_decay.yaml` | `training.weight_decay: 5e-4` |
+| `configs/experiments/l1.yaml` | L1 penalty on the weights, `training.l1_lambda: 1e-5` |
+| `configs/experiments/elastic_net.yaml` | L1 + weight decay together (elastic net) |
+| `configs/experiments/dropout.yaml` | dropout 0.1 in the segmentation head |
+| `configs/experiments/label_smoothing.yaml` | `training.label_smoothing: 0.1` |
+| `configs/experiments/encoder_lr.yaml` | encoder learning rate 0.01 × the decoder learning rate |
+| `configs/experiments/early_stopping.yaml` | early-stopping patience 20 instead of 10 |
+| `configs/experiments/resnet34.yaml` | smaller ResNet-34 encoder |
+| `configs/experiments/combined.yaml` | strong augmentation + label smoothing + weight decay |
 | `configs/experiments/copy_paste.yaml` | rare-class copy-paste, `copy_paste_prob: 0.5` |
 | `configs/experiments/rare_sampling.yaml` | rare-class crop (`rare_crop_prob: 0.5`) + repeat-factor sampling (`repeat_factor_threshold: 0.1`) |
 | `configs/experiments/rare_class_aug.yaml` | both of the above |
 
-**Rare-class augmentation** (`src/latent_crew/data/rare_classes.py`, all switches under `augmentation:`, off in the baseline). Weak classes such as bag, paper or box are small objects, so instead of flipping the few images that show them again, they are shown in new contexts. The rare classes are the `rare_classes` (12) classes with the smallest pixel share in the train split, measured once and cached as `class_pixels_train.npz` in the dataset root.
+<details>
+<summary><b>Rare-class augmentation</b></summary>
+
+Implemented in `src/latent_crew/data/rare_classes.py`; all switches are under `augmentation:`, off in the baseline. Weak classes such as bag, paper or box are small objects, so instead of flipping the few images that show them again, they are shown in new contexts. The rare classes are the `rare_classes` (12) classes with the smallest pixel share in the train split, measured once and cached as `class_pixels_train.npz` in the dataset root.
+
 - `copy_paste_prob`: chance per training sample to paste 1..`copy_paste_max_objects` rare objects (one connected component each, cut from another training image) with their RGB, depth and label. The object is moved to the scene depth at the paste position: its depth values and its size are scaled together (pinhole camera), and it occludes what was there.
 - `rare_crop_prob`: chance to place the random crop around a rare-class pixel (also hits pasted objects), so the crop does not cut small objects away.
 - `repeat_factor_threshold`: repeat-factor sampling (LVIS); images containing a class that appears in fewer than this share of the images are drawn up to sqrt(threshold / frequency) times more often. An epoch still has as many draws as there are images, so the LR schedule stays comparable.
+
 All keys are flat numbers, so they can be swept like the other augmentation keys.
 
-Checkpoints go to `checkpoints/<experiment.name>/` (`best.pt` by validation mIoU, `last.pt`, `config.yaml`). Validation uses the `val` split of `index.jsonl` (SUN RGB-D: 528 images, a fixed seeded 10 % of the official train set, set by `[split] val_ratio` in `data/config.toml`); training uses the remaining 4757 `train` images. The test split is only used by the test script.
+</details>
 
-After successful training, the run logs a W&B artifact of type `model`, named `segmentation-<run_id>`, containing `best.pt`, `last.pt` and `config.yaml`. Find it in the run's **Artifacts** tab; its metadata includes the model specification, best validation mIoU and best epoch. Both checkpoints include the weights, model specification, class names and configuration needed to rebuild the network. With `logging.mode: online` the artifact is uploaded; `offline` stages it for later `wandb sync`, and `disabled` keeps only the local checkpoints. Existing checkpoints are not uploaded retroactively.
+### Hyperparameter sweep
 
-**Hyperparameter sweep.** Hyperparameter optimisation runs as one [W&B sweep](https://docs.wandb.ai/guides/sweeps), so all trials sit together under the sweep (table, parallel coordinates, parameter importance) instead of piling up as separate runs. `configs/sweeps/segmentation.yaml` defines it: Bayesian search maximising val mIoU (`metrics/mIoU`, best epoch of a trial), Hyperband early termination at epochs 10 and 30, and the searched ranges (`training.lr`, `encoder_lr_mult`, `weight_decay`, `batch_size`, `loss`, `class_weighting`, `label_smoothing`, `augmentation.color_jitter`, `scale_range`). Sweep parameters are nested like the config sections; every trial trains `configs/sweeps/trial.yaml` (baseline with 40 epochs, patience 10, no model artifact upload) with the sampled values merged in, and writes its checkpoints to `checkpoints/sweeps/<sweep_id>/<run_id>/`.
+Hyperparameter optimisation runs as one [W&B sweep](https://docs.wandb.ai/guides/sweeps), so all trials sit together under the sweep (table, parallel coordinates, parameter importance) instead of piling up as separate runs. `configs/sweeps/segmentation.yaml` defines it: Bayesian search maximising val mIoU (`metrics/mIoU`, best epoch of a trial), Hyperband early termination at epochs 10 and 30, and the searched ranges (`training.lr`, `encoder_lr_mult`, `weight_decay`, `batch_size`, `loss`, `class_weighting`, `label_smoothing`, `augmentation.color_jitter`, `scale_range`). Sweep parameters are nested like the config sections; every trial trains `configs/sweeps/trial.yaml` (baseline with 40 epochs, patience 10, no model artifact upload) with the sampled values merged in, and writes its checkpoints to `checkpoints/sweeps/<sweep_id>/<run_id>/`.
 
 ```bash
 # Create the sweep, run 25 trials, then retrain the best trial for the full 100 epochs (prints the sweep path)
@@ -208,27 +252,25 @@ docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml run
 
 Docker keeps W&B artifact staging and its cache under the mounted `outputs/` directory, so they survive container removal. Sync offline Docker runs from the same Compose environment so their stored file paths resolve.
 
+### Visualise and test
+
 Show one sample as the model sees it (RGB, depth, label mask, overlay; `--augment` applies the training augmentation):
 
 ```bash
 scripts/visualize_segmentation.sh configs/segmentation.yaml --index 0
 ```
 
-### Test segmentation
-
-Evaluates on the test split (mIoU, per-class IoU, pixel accuracy), prints the table, writes `<checkpoint>_test_metrics.json` and logs a W&B run tagged `evaluation`. The network is rebuilt from the model spec saved in the checkpoint.
+Test a checkpoint: evaluates on the test split (mIoU, per-class IoU, pixel accuracy), prints the table, writes `<checkpoint>_test_metrics.json` and logs a W&B run tagged `evaluation`. The network is rebuilt from the model spec saved in the checkpoint.
 
 ```bash
 scripts/test_segmentation.sh configs/segmentation.yaml checkpoints/sunrgbd_rgbd_resnet50_deeplabv3plus/best.pt
-```
-
-```bash
+# or in Docker
 docker compose -f docker/docker-compose.yml run --rm latent-crew scripts/test_segmentation.sh configs/segmentation.yaml checkpoints/sunrgbd_rgbd_resnet50_deeplabv3plus/best.pt
 ```
 
 Tests: `uv run pytest -q` (includes an end-to-end training run on synthetic data, CPU, W&B off).
 
-### Demo: live RealSense camera view
+## 📷 Live demo
 
 The `demo/` folder holds everything for the demo (see [`demo/README.md`](demo/README.md)). `demo/realsense_stream.py` shows the RGB and the colourised depth stream of a plugged-in Intel RealSense camera (e.g. D435i) side by side, with FPS; `q` or Esc quits. It runs locally with uv (no Docker):
 
@@ -241,3 +283,21 @@ demo/realsense_stream.sh
 - **macOS USB access:** if the camera is not found or access is refused, run `demo/realsense_stream.sh --sudo`. It installs the environment as your user and only runs the viewer as root.
 - **USB 3:** use a USB 3 capable USB-C port and cable, ideally without a hub; over USB 2 the depth stream fails to start or only runs at low resolution and frame rate.
 - Options: `--width`, `--height`, `--fps`, `--max-depth` (metres at the far end of the colour scale).
+
+## 📁 Repository structure
+
+```
+assets/     README banner and the script that draws it (make_banner.py)
+configs/    YAML configs: segmentation.yaml baseline, experiments/, sweeps/
+data/       dataset download, preparation and evaluation (see data/README.md)
+demo/       live camera demo (RealSense viewer, demo checkpoints)
+docker/     Dockerfile, docker-compose.yml, GPU override
+docs/       documentation; docs/milestones/ holds one notebook per milestone
+scripts/    entry-point shell scripts (train, test, sweep, visualise)
+src/        latent_crew package (data, models, training, evaluation, utils)
+tests/      pytest suite
+```
+
+## 📄 License
+
+[MIT](LICENSE)
