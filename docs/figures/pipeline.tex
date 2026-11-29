@@ -1,0 +1,102 @@
+% Latent Crew pipeline: W&B sweep -> final training -> morphological post-processing -> test set and live camera.
+% Compile: pdflatex pipeline.tex  (standalone; to embed in a paper, copy the \tikzset block and the tikzpicture)
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+% One colour per stage
+\definecolor{cdata}{HTML}{5B6875}
+\definecolor{chpo}{HTML}{C7791A}
+\definecolor{ctrain}{HTML}{1F6F8B}
+\definecolor{cref}{HTML}{4F8A5B}
+\definecolor{cinf}{HTML}{7A5BA6}
+
+\tikzset{
+  >={Stealth[length=2.4mm]},
+  font=\sffamily\small,
+  box/.style={draw=#1, fill=#1!10, rounded corners=2pt, line width=0.8pt, align=center,
+              minimum height=12mm, text width=31mm, inner sep=3pt},
+  data/.style={box=cdata, fill=cdata!5},
+  note/.style={font=\sffamily\scriptsize, text=black!65, align=center, fill=white, inner sep=1.5pt},
+  flow/.style={->, line width=0.9pt, draw=black!70},
+  feedback/.style={->, line width=0.8pt, draw=#1, dashed},
+  stage/.style={draw=#1!60, line width=0.6pt, rounded corners=4pt, fill=#1!3, inner xsep=8pt, inner ysep=8pt},
+  stagelabel/.style={font=\sffamily\bfseries\small, text=#1, anchor=south west, inner xsep=0pt},
+}
+
+% Column x positions (cm) and row y positions; the flow snakes: row 1 left->right, row 2 right->left, row 3 left->right
+\newcommand{\sub}{\scriptsize}
+\def\xA{0} \def\xB{4.4} \def\xC{8.8} \def\xD{13.6}
+
+\begin{document}
+\begin{tikzpicture}
+
+% ---------------- 1  W&B sweep (Bayesian HPO) ----------------
+\node[data]   (sun)   at (\xA, 0)    {SUN RGB-D\\[-1pt] \sub train 4757 / val 528\\[-2pt] \sub RGB + depth, 37 classes};
+\node[box=chpo] (gp)    at (\xB, 0)    {Bayesian optimiser\\[-1pt] \sub GP surrogate +\\[-2pt] \sub expected improvement};
+\node[box=chpo] (trial) at (\xC, 0)    {Trial training\\[-1pt] \sub DeepLabV3+ ResNet-50\\[-2pt] \sub RGB-D, 40 epochs};
+\node[box=chpo] (val)   at (\xC, -2.1) {Validation\\[-1pt] \sub val mIoU per epoch};
+\node[box=chpo] (hb)    at (\xB, -2.1) {Hyperband\\[-1pt] \sub stops weak trials\\[-2pt] \sub at epochs 10 and 30};
+
+\draw[flow] (sun) -- (gp);
+\draw[flow] (gp) -- node[note, above=1pt] {config} (trial);
+\draw[flow] (trial) -- (val);
+\draw[feedback=chpo] (val) -- node[note, below=1pt] {mIoU} (hb);
+\draw[feedback=chpo] (hb) -- node[note, right=1pt] {update GP} (gp);
+
+\begin{scope}[on background layer]
+  \node[stage=chpo, fit=(gp)(trial)(val)(hb)] (s1) {};
+\end{scope}
+\node[stagelabel=chpo] at ($(s1.north west)+(0,1pt)$) {1\enspace W\&B sweep, 20--30 trials};
+
+% ---------------- 2  Final training ----------------
+\node[box=ctrain] (best)  at (\xD, 0)    {Best configuration\\[-1pt] \sub\texttt{sweep\_best.yaml}};
+\node[box=ctrain] (final) at (\xD, -2.1) {Final training\\[-1pt] \sub 100 epochs, early stopping\\[-2pt] \sub $\rightarrow$ \texttt{best.pt}};
+
+\draw[flow] (trial) -- node[note, above=1pt] {best trial} (best);
+\draw[flow] (best) -- (final);
+
+\begin{scope}[on background layer]
+  \node[stage=ctrain, fit=(best)(final)] (s2) {};
+\end{scope}
+\node[stagelabel=ctrain] at ($(s2.north west)+(0,1pt)$) {2\enspace Final training};
+
+% ---------------- 3  Morphological post-processing (trained on the frozen model) ----------------
+\node[box=cref] (frozen) at (\xD, -5.0) {Frozen segmentation\\[-2pt] model\\[-1pt] \sub predictions on train set};
+\node[box=cref] (morph)  at (\xC, -5.0) {Morphological net\\[-1pt] \sub learned erosion\,/\,dilation};
+\node[box=cref] (clean)  at (\xB, -5.0) {Refined masks\\[-1pt] \sub small spurious\\[-2pt] \sub blobs removed};
+
+\draw[flow] (final) -- (frozen);
+\draw[flow] (frozen) -- node[note, above=1pt] {masks} (morph);
+\draw[flow] (morph) -- (clean);
+\draw[feedback=cref] (clean.south) -- ++(0,-0.45) -| node[note, pos=0.25, below=1pt] {loss vs.\ ground truth} (morph.south);
+
+\coordinate (s3low) at ($(clean.south)+(0,-0.75)$);
+\begin{scope}[on background layer]
+  \node[stage=cref, fit=(frozen)(morph)(clean)(s3low)] (s3) {};
+\end{scope}
+\node[stagelabel=cref] at ($(s3.north west)+(0,1pt)$) {3\enspace Post-processing training};
+
+% ---------------- 4  Evaluation and live demo ----------------
+\node[data] (test) at (\xA, -8.6)  {SUN RGB-D\\[-2pt] test split};
+\node[data] (cam)  at (\xA, -10.2) {Intel RealSense D435i\\[-1pt] \sub live RGB-D stream};
+\node[box=cinf] (seg)     at (\xB, -9.4) {Segmentation model\\[-1pt] \sub\texttt{best.pt}};
+\node[box=cinf] (mref)    at (\xC, -9.4) {Morphological net};
+\node[box=cinf] (metrics) at (\xD, -8.6)  {Test metrics\\[-1pt] \sub mIoU, per-class IoU};
+\node[box=cinf] (live)    at (\xD, -10.2) {Live segmentation\\[-1pt] \sub on screen};
+
+\draw[flow] (test.east) -- ++(0.35,0) |- ($(seg.west)+(0,0.15)$);
+\draw[flow] (cam.east) -- ++(0.35,0) |- ($(seg.west)+(0,-0.15)$);
+\draw[flow] (seg) -- (mref);
+\draw[flow] (mref.east) -- ++(0.55,0) |- (metrics.west);
+\draw[flow] (mref.east) -- ++(0.55,0) |- (live.west);
+\draw[flow] (morph.south) ++(0,-0.75) -- node[note, right=2pt, pos=0.45] {trained net} (mref.north);
+
+\begin{scope}[on background layer]
+  \node[stage=cinf, fit=(seg)(mref)(metrics)(live)] (s4) {};
+\end{scope}
+\node[stagelabel=cinf] at ($(s4.north west)+(0,1pt)$) {4\enspace Evaluation and live demo};
+
+\end{tikzpicture}
+\end{document}
