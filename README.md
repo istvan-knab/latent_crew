@@ -9,7 +9,6 @@
   <img src="https://img.shields.io/badge/camera-Intel%20RealSense%20D435i-0071C5?logo=intel&logoColor=white" alt="Intel RealSense D435i">
   <img src="https://img.shields.io/badge/GPU-NVIDIA%20DGX%20Spark-76B900?logo=nvidia&logoColor=white" alt="NVIDIA DGX Spark">
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
-  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
 </p>
 
 <p align="center">
@@ -99,6 +98,35 @@ scripts/train_detection.sh configs/detection.yaml
 ```
 
 Any experiment config works in place of the baseline (e.g. `configs/experiments/dice_ce.yaml`). Checkpoints land in `checkpoints/<experiment.name>/`, metrics in Weights & Biases. Details: [Getting started](#-getting-started) and [Segmentation](#-segmentation).
+
+## 📏 Evaluation metrics
+
+Both models are evaluated on the held-out `test` split of SUN RGB-D; the `val` split is used during training for model selection (best checkpoint, early stopping).
+
+**Semantic segmentation** (computed from a confusion matrix over all test pixels, `src/latent_crew/evaluation/metrics.py`):
+
+- **mIoU** (mean Intersection over Union): for each class, the overlap between the predicted and the ground-truth pixels divided by their union, TP / (TP + FP + FN), averaged over the classes present in the ground truth. The main metric: it is used for model selection and to compare experiments.
+- **Per-class IoU**: the same IoU for every class separately, showing which objects the model handles well and which it misses (e.g. small, rare classes).
+- **Pixel accuracy**: share of all pixels that get the correct class. Easy to read, but dominated by large classes such as wall and floor.
+- **Mean class accuracy**: per-class pixel accuracy (recall) averaged over the classes, so rare classes count as much as frequent ones.
+
+**2D object detection** (Ultralytics validator, `src/latent_crew/evaluation/test_detection.py`):
+
+- **mAP@0.5:0.95**: mean Average Precision averaged over IoU thresholds 0.50 to 0.95 (step 0.05), so it also rewards tight, well-placed boxes. The main detection metric (COCO standard).
+- **mAP@0.5**: mean Average Precision where a predicted box counts as correct if it overlaps a ground-truth box of the same class with IoU ≥ 0.5.
+- **Precision**: share of the predicted boxes that are correct (few false alarms).
+- **Recall**: share of the ground-truth objects that are found (few missed objects).
+
+Run the evaluation on a trained checkpoint:
+
+```bash
+# Segmentation: prints the table, writes <checkpoint>_test_metrics.json, logs a W&B run tagged `evaluation`
+scripts/test_segmentation.sh configs/segmentation.yaml checkpoints/sunrgbd_rgbd_resnet50_deeplabv3plus/best.pt
+# Detection: prints the metrics, writes checkpoints/<experiment.name>/metrics_test.json
+scripts/test_detection.sh configs/detection.yaml checkpoints/sunrgbd_yolo26n_2d/weights/best.pt test
+```
+
+In Docker, prefix the same commands with `docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml run --rm latent-crew`.
 
 ## 🚀 Getting started
 
@@ -294,10 +322,6 @@ scripts/    entry-point shell scripts (train, test, sweep, visualise)
 src/        latent_crew package (data, models, training, evaluation, utils)
 tests/      pytest suite
 ```
-
-## 📄 License
-
-[MIT](LICENSE)
 
 ---
 
