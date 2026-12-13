@@ -18,6 +18,8 @@ depth stream either fails to start or only runs at low resolution and frame rate
 """
 
 import argparse
+import os
+import sys
 import time
 from dataclasses import dataclass
 
@@ -31,6 +33,16 @@ except ImportError as error:  # pragma: no cover - only hit on machines without 
                      "or uv run --extra camera python demo/realsense_stream.py") from error
 
 WINDOW = "RealSense: RGB | depth (q to quit)"
+
+
+def abort(message: str) -> None:
+    """Prints `message` and exits at once.
+
+    os._exit skips interpreter teardown: the SDK's background device-polling thread would otherwise crash
+    (segmentation fault) while Python unloads after a failed start.
+    """
+    print(message, file=sys.stderr, flush=True)
+    os._exit(1)
 
 
 @dataclass
@@ -60,6 +72,17 @@ class RealSenseStream:
 
     def __enter__(self) -> "RealSenseStream":
         s = self.settings
+        devices = rs.context().query_devices()
+        if len(devices) == 0:
+            abort("No RealSense camera found: check the USB 3 cable, or retry with --sudo on macOS")
+        try:
+            name = devices[0].get_info(rs.camera_info.name)
+        except RuntimeError as error:  # e.g. "failed to set power state": macOS or another app holds the camera
+            abort(f"The camera was found but could not be opened ({error}).\n"
+                  "macOS: close every app that uses a camera, unplug the RealSense, run\n"
+                  "  sudo killall VDCAssistant UVCAssistant\n"
+                  "plug it back in (USB 3 port) and start again with --sudo.")
+        print(f"Found {name}, starting {s.width}x{s.height} @ {s.fps} fps ...", flush=True)
         config = rs.config()
         config.enable_stream(rs.stream.color, s.width, s.height, rs.format.bgr8, s.fps)
         config.enable_stream(rs.stream.depth, s.width, s.height, rs.format.z16, s.fps)
