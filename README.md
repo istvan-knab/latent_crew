@@ -1,6 +1,3 @@
-> [!IMPORTANT]
-> **Grading:** our team is going for the **offered grade** (*megajánlott jegy*). We would like to receive the offered grade, not only the signature (*aláírás*).
-
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14">
   <img src="https://img.shields.io/badge/uv-managed-DE5FE9?logo=uv&logoColor=white" alt="uv">
@@ -12,6 +9,7 @@
   <img src="https://img.shields.io/badge/camera-Intel%20RealSense%20D435i-0071C5?logo=intel&logoColor=white" alt="Intel RealSense D435i">
   <img src="https://img.shields.io/badge/GPU-NVIDIA%20DGX%20Spark-76B900?logo=nvidia&logoColor=white" alt="NVIDIA DGX Spark">
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -36,6 +34,9 @@
     </td>
   </tr>
 </table>
+
+> [!IMPORTANT]
+> **Grading:** our team is going for the **offered grade** (*megajánlott jegy*). We would like to receive the offered grade, not only the signature (*aláírás*).
 
 ## 🎯 Goal of the project
 
@@ -97,8 +98,6 @@ uv sync                                                  # or: uv
 ```
 
 The first run downloads and prepares SUN RGB-D automatically (~7 GB download, 40 GB free space needed).
-
-On the DGX Spark, check the GPU once before the first run: see [GPU setup](docs/segmentation_training.md#running-on-an-nvidia-gpu-dgx-spark).
 
 **Semantic segmentation** (DeepLabV3+ ResNet-50, RGB-D), config `configs/segmentation.yaml`:
 
@@ -171,8 +170,6 @@ docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml run
   scripts/sweep_segmentation.sh configs/sweeps/segmentation.yaml 25
 ```
 
-Details (checkpoints and artifacts, W&B dashboard, every experiment, rare-class augmentation, sweep options, DGX GPU setup): [`docs/segmentation_training.md`](docs/segmentation_training.md).
-
 ## 📦 Detection
 
 Baseline config: `configs/detection.yaml` (YOLO26 nano, COCO-pretrained, 640 px, 20 epochs). On the first run the script builds a YOLO-format dataset from the SUN RGB-D 2D boxes into `data/processed/sunrgbd_yolo/` (the most frequent classes, same train/val/test split as segmentation) and reuses it afterwards. Weights, curves, confusion matrix and `results.csv` go to `checkpoints/<experiment.name>/`.
@@ -195,11 +192,14 @@ configs/    YAML configs: segmentation.yaml and detection.yaml baselines, experi
 data/       dataset download, preparation and evaluation (see data/README.md)
 demo/       live camera demo (RealSense viewer, demo checkpoints)
 docker/     Dockerfile, docker-compose.yml, GPU override
-docs/       documentation (segmentation training details, model notes); docs/milestones/ holds one notebook per milestone
+docs/       milestone notebooks (docs/milestones/)
 scripts/    entry-point shell scripts (train, test, sweep, visualise)
 src/        latent_crew package (data, models, training, evaluation, utils)
-tests/      pytest suite
 ```
+
+## 📄 License
+
+This project is licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only).
 
 ---
 

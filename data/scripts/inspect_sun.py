@@ -1,4 +1,11 @@
-"""Print what one SUN RGB-D sample per sensor folder looks like."""
+"""Print what one SUN RGB-D sample per sensor folder looks like.
+
+Debug helper used while writing the SUN RGB-D extractors (file layout, depth encoding, seg.mat contents).
+Needs the raw data from data/scripts/collect_data.py.
+
+Usage:
+    python data/scripts/inspect_sun.py
+"""
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1] / "raw" / "sunrgbd" / "SUNRGBD"
 
 
 def describe_png(path: Path) -> None:
+    """Prints mode, dtype and value range of a depth PNG, and the millimetre range after the SUN bit shift."""
     img = Image.open(path)
     a = np.array(img)
     if img.mode.startswith("I"):
@@ -24,6 +32,7 @@ def describe_png(path: Path) -> None:
 
 
 def describe_sample(sample: Path) -> None:
+    """Prints the files of one sample folder: RGB size, both depth maps, scene / intrinsics and seg.mat."""
     print(f"\n=== {sample.relative_to(ROOT)}")
     print("  contents:", sorted(p.name for p in sample.iterdir()))
     for jpg in (sample / "image").glob("*.jpg"):
@@ -48,6 +57,7 @@ def describe_sample(sample: Path) -> None:
 
 
 def main() -> None:
+    """Describes the first sample of every sensor / source folder."""
     # First sample (a folder with seg.mat) inside every sensor/source folder
     for sensor in sorted(p for p in ROOT.iterdir() if p.is_dir()):
         for source in sorted(p for p in sensor.iterdir() if p.is_dir()):

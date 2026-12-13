@@ -3,6 +3,8 @@ name = "latent-crew"
 version = "0.1.0"
 description = "3D object detection and segmentation on SUN RGB-D and NYU Depth V2"
 requires-python = ">=3.14"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
 dependencies = [
     "torch",
     "torchvision",
@@ -31,16 +33,8 @@ camera = [
 ]
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[dependency-groups]
-dev = [
-    "pytest>=9.1.1",
-]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]

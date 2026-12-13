@@ -6,6 +6,7 @@ from pathlib import Path
 
 @dataclass
 class Config:
+    """Paths and options of data/config.toml; relative paths are resolved against the data root."""
     data_root: Path
     manifest: Path
     downloads: Path
@@ -23,6 +24,7 @@ class Config:
 
 
 def load_config(data_root: Path | str) -> Config:
+    """Reads <data_root>/config.toml; the [split] section is optional (val_ratio 0.1, seed 42)."""
     data_root = Path(data_root)
     with open(data_root / "config.toml", "rb") as f:
         toml = tomllib.load(f)

@@ -4,37 +4,14 @@ Mirrors the style of ``latent_crew.config`` (segmentation) but holds the keys th
 Loading this module does not import torch or ultralytics, so it stays cheap to parse a config.
 """
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 import yaml
 
-
-def read_yaml(path: str | Path) -> Dict[str, Any]:
-    """Reads a config; a top-level ``base: other.yaml`` (relative to this file) is loaded first and overridden."""
-    path = Path(path)
-    with open(path, "r", encoding="utf-8") as f:
-        raw = yaml.safe_load(f) or {}
-    base = raw.pop("base", None)
-    return merge(read_yaml(path.parent / base), raw) if base else raw
-
-
-def merge(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any]:
-    """Recursive dict merge: values of ``override`` win, nested sections are merged key by key."""
-    out = dict(base)
-    for key, value in override.items():
-        out[key] = merge(out[key], value) if isinstance(value, dict) and isinstance(out.get(key), dict) else value
-    return out
-
-
-@dataclass
-class ExperimentConfig:
-    """Run name, random seed and where run artifacts go (``experiment:`` in the YAML)."""
-
-    name: str
-    seed: int
-    output_dir: str
+# YAML reading with `base:` inheritance and the experiment section are shared with the segmentation config.
+from latent_crew.config import ExperimentConfig, read_yaml
 
 
 @dataclass

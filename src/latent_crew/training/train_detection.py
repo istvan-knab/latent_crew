@@ -19,6 +19,7 @@ from pathlib import Path
 from latent_crew.data.detection_dataset import build_yolo_dataset
 from latent_crew.data.prepare import ensure_dataset
 from latent_crew.detection_config import DetectionConfig
+from latent_crew.utils.runtime import yolo_device
 
 
 def parse_args() -> argparse.Namespace:
@@ -30,19 +31,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--no-wandb", action="store_true", help="Disable Weights & Biases for this run")
     parser.add_argument("--rebuild-data", action="store_true", help="Rebuild the YOLO dataset even if it exists")
     return parser.parse_args()
-
-
-def resolve_device(name: str) -> str:
-    """Returns the ultralytics device string, failing loudly instead of silently training on the CPU."""
-    import torch
-
-    if name == "cuda":
-        if not torch.cuda.is_available():
-            raise RuntimeError(
-                "hardware.device is cuda, but CUDA is not available (CPU-only torch build or no GPU access)"
-            )
-        return "0"  # first CUDA device, in ultralytics notation
-    return "cpu"
 
 
 def main() -> None:
@@ -58,7 +46,7 @@ def main() -> None:
     if args.no_wandb:
         config.logging.mode = "disabled"
 
-    device = resolve_device(config.hardware.device)
+    device = yolo_device(config.hardware.device)
 
     # 1) Make sure the processed SUN RGB-D data exists (downloads only what is missing), then build the YOLO dataset.
     ensure_dataset(config.dataset.name, config.dataset.root)

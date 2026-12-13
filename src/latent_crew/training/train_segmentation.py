@@ -16,7 +16,6 @@ from typing import Callable, Dict, Iterable
 import numpy as np
 import torch
 import wandb
-from torch import nn
 from torch.utils.data import DataLoader, WeightedRandomSampler
 from tqdm import tqdm
 

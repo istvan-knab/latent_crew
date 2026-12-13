@@ -7,7 +7,7 @@ import timm
 from torch import nn
 from torch.nn import functional as F
 
-# Decoders selectable in the config (key = model.decoder). See docs/segmentation_models.md.
+# Decoders selectable in the config (key = model.decoder).
 DECODERS = ("unet", "fpn", "deeplabv3", "deeplabv3plus", "pspnet", "upernet", "segformer")
 
 

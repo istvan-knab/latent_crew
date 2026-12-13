@@ -1,4 +1,4 @@
-# Segmentation config. Encoder and decoder options with pros/cons: docs/segmentation_models.md
+# Segmentation config.
 
 experiment:
   name: sunrgbd_rgbd_resnet50_deeplabv3plus

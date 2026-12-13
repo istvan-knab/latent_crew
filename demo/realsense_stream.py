@@ -3,8 +3,6 @@
 Shows the colour image and the colourised depth side by side in one OpenCV window, with the measured FPS.
 Press q (or Esc) to quit.
 
-Demo tool: it lives in demo/, outside the pytest suite.
-
 Run from the repository root (the RealSense SDK comes from the optional `camera` extra in pyproject.toml):
     demo/realsense_stream.sh
     demo/realsense_stream.sh --width 848 --height 480 --max-depth 4
