@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Grading:** our team is going for the **offered grade** (*megajánlott jegy*). We would like to receive the offered grade, not only the signature (*aláírás*).
+
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14">
   <img src="https://img.shields.io/badge/uv-managed-DE5FE9?logo=uv&logoColor=white" alt="uv">
