@@ -1,0 +1,78 @@
+# W&B sweep: Bayesian hyperparameter search over the YOLO26 detection baseline. All trials live in one sweep in W&B
+# (one table, parallel-coordinates and importance plots) instead of separate runs in the project.
+# Start: scripts/sweep_detection.sh configs/sweeps/detection.yaml [trials]   (see README, "Detection")
+# Every trial trains configs/sweeps/detection_trial.yaml with the sampled values deep-merged in; parameters are
+# nested exactly like the config sections, so `training: {lr0: ...}` overrides training.lr0.
+project: latent-crew
+name: detection-hpo
+method: bayes
+metric:
+  name: metrics/mAP50-95(B) # validation mAP50-95, logged every epoch by ultralytics; ranked by the trial's best epoch
+  goal: maximize
+early_terminate: # Hyperband stops trials that are clearly behind the others at epoch 5
+  type: hyperband
+  min_iter: 5 # counted in logged validations = epochs
+  eta: 3
+command: # what `wandb agent` runs per trial, from the repository root
+  - ${env}
+  - python
+  - -m
+  - latent_crew.training.sweep
+  - trial
+  - --task
+  - detection
+  - --config
+  - configs/sweeps/detection_trial.yaml
+parameters:
+  training:
+    parameters:
+      optimizer: # explicit, because `auto` (the baseline) ignores lr0 and momentum
+        values: [SGD, AdamW]
+      lr0: # initial LR; ultralytics' defaults are 1e-2 for SGD and 1e-3 for AdamW
+        distribution: log_uniform_values
+        min: 0.0002
+        max: 0.02
+      lrf: # final LR = lr0 * lrf; default 0.01
+        distribution: log_uniform_values
+        min: 0.005
+        max: 0.2
+      momentum: # SGD momentum / AdamW beta1; default 0.937
+        distribution: uniform
+        min: 0.85
+        max: 0.98
+      weight_decay: # default 5e-4
+        distribution: log_uniform_values
+        min: 0.00005
+        max: 0.005
+      warmup_epochs: # default 3
+        values: [1.0, 3.0]
+      cos_lr:
+        values: [false, true]
+      batch_size: # baseline 16
+        values: [8, 16, 32]
+  augmentation:
+    parameters:
+      hsv_s: # saturation jitter; default 0.7
+        distribution: uniform
+        min: 0.3
+        max: 0.9
+      hsv_v: # brightness jitter; default 0.4
+        distribution: uniform
+        min: 0.1
+        max: 0.6
+      translate: # default 0.1
+        distribution: uniform
+        min: 0.0
+        max: 0.2
+      scale: # default 0.5
+        distribution: uniform
+        min: 0.2
+        max: 0.7
+      mosaic: # default 1.0
+        distribution: uniform
+        min: 0.5
+        max: 1.0
+      mixup: # default 0.0
+        distribution: uniform
+        min: 0.0
+        max: 0.2

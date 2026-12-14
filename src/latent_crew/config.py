@@ -49,7 +49,7 @@ class DatasetConfig:
 
 @dataclass
 class ModelConfig:
-    """smp decoder + encoder names and pretrained weights (`model:`); see docs/segmentation_models.md."""
+    """smp decoder + encoder names and pretrained weights (`model:`)."""
 
     decoder: str
     encoder: str

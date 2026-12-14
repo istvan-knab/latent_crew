@@ -13,12 +13,15 @@ Usage:
 """
 
 import argparse
+import os
 import shutil
+from dataclasses import asdict
 from pathlib import Path
 
 from latent_crew.data.detection_dataset import build_yolo_dataset
 from latent_crew.data.prepare import ensure_dataset
 from latent_crew.detection_config import DetectionConfig
+from latent_crew.utils.runtime import yolo_device
 
 
 def parse_args() -> argparse.Namespace:
@@ -32,33 +35,13 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def resolve_device(name: str) -> str:
-    """Returns the ultralytics device string, failing loudly instead of silently training on the CPU."""
-    import torch
+def train(config: DetectionConfig, rebuild_data: bool = False) -> Path:
+    """Trains the detector with `config` and returns the run directory (weights, metrics, plots).
 
-    if name == "cuda":
-        if not torch.cuda.is_available():
-            raise RuntimeError(
-                "hardware.device is cuda, but CUDA is not available (CPU-only torch build or no GPU access)"
-            )
-        return "0"  # first CUDA device, in ultralytics notation
-    return "cpu"
-
-
-def main() -> None:
-    args = parse_args()
-    config = DetectionConfig.load_from_yaml(args.config)
-
-    if args.epochs is not None:
-        config.training.epochs = args.epochs
-    if args.batch_size is not None:
-        config.training.batch_size = args.batch_size
-    if args.device is not None:
-        config.hardware.device = args.device
-    if args.no_wandb:
-        config.logging.mode = "disabled"
-
-    device = resolve_device(config.hardware.device)
+    If a W&B run is already active (a sweep trial, see ``latent_crew.training.sweep``), the ultralytics W&B
+    callback logs into that run instead of starting its own.
+    """
+    device = yolo_device(config.hardware.device)
 
     # 1) Make sure the processed SUN RGB-D data exists (downloads only what is missing), then build the YOLO dataset.
     ensure_dataset(config.dataset.name, config.dataset.root)
@@ -68,7 +51,7 @@ def main() -> None:
         yolo_root=config.dataset.yolo_root,
         num_classes=config.dataset.num_classes,
         min_box_size=config.dataset.min_box_size,
-        force=args.rebuild_data,
+        force=rebuild_data,
     )
 
     # 2) Weights & Biases. Ultralytics has a built-in W&B callback; enable/disable it through its settings.
@@ -76,8 +59,6 @@ def main() -> None:
 
     yolo_settings.update({"wandb": config.logging.mode != "disabled"})
     if config.logging.mode != "disabled":
-        import os
-
         os.environ.setdefault("WANDB_PROJECT", config.logging.project)
         os.environ["WANDB_MODE"] = config.logging.mode
 
@@ -86,18 +67,26 @@ def main() -> None:
     from ultralytics import YOLO
 
     model = YOLO(config.model.weights)
+    t = config.training
     # Absolute path so ultralytics writes to <output_dir>/<name> directly, not under its default runs/detect/.
     run_parent = Path(config.experiment.output_dir).resolve()
     results = model.train(
         data=str(data_yaml),
-        epochs=config.training.epochs,
-        batch=config.training.batch_size,
+        epochs=t.epochs,
+        batch=t.batch_size,
         imgsz=config.model.imgsz,
-        optimizer=config.training.optimizer,
-        lr0=config.training.lr0,
-        patience=config.training.patience,
-        workers=config.training.workers,
-        cache=config.training.cache,
+        optimizer=t.optimizer,
+        lr0=t.lr0,
+        lrf=t.lrf,
+        momentum=t.momentum,
+        weight_decay=t.weight_decay,
+        warmup_epochs=t.warmup_epochs,
+        cos_lr=t.cos_lr,
+        close_mosaic=t.close_mosaic,
+        patience=t.patience,
+        workers=t.workers,
+        cache=t.cache,
+        **asdict(config.augmentation),  # hsv_*, degrees, translate, scale, fliplr, mosaic, mixup
         seed=config.experiment.seed,
         deterministic=True,
         device=device,
@@ -114,6 +103,24 @@ def main() -> None:
         shutil.copy2(best, run_dir / "best.pt")
     print(f"Training done. Run directory: {run_dir}")
     print(f"Best checkpoint: {best if best.exists() else '(not found)'}")
+    return run_dir
+
+
+def main() -> None:
+    """Command-line entry point: loads the config, applies the CLI overrides and trains."""
+    args = parse_args()
+    config = DetectionConfig.load_from_yaml(args.config)
+
+    if args.epochs is not None:
+        config.training.epochs = args.epochs
+    if args.batch_size is not None:
+        config.training.batch_size = args.batch_size
+    if args.device is not None:
+        config.hardware.device = args.device
+    if args.no_wandb:
+        config.logging.mode = "disabled"
+
+    train(config, rebuild_data=args.rebuild_data)
 
 
 if __name__ == "__main__":

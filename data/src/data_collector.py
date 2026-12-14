@@ -47,6 +47,10 @@ def assign_val_split(rows: list[dict], val_ratio: float, seed: int) -> int:
 
 
 class DataCollector:
+    """Downloads, verifies and prepares SUN RGB-D and NYU Depth V2 into processed/<dataset>/ (files + index.jsonl).
+
+    Download sources and checksums come from the manifest; paths and options from data/config.toml.
+    """
     def __init__(self, data_root: Path, manifest_path: Path | None = None) -> None:
         self.data_root = Path(data_root)
         self.cfg = load_config(self.data_root)
@@ -251,6 +255,7 @@ class DataCollector:
         return f"ok ({count} samples)"
 
     def _verify_nyu(self) -> dict:
+        """Checks the NYU .mat files: required fields, equal sample counts, decodable samples and disjoint splits."""
         raw = self.cfg.raw / "nyu_depth_v2"
         mat_path, splits_path = raw / "nyu_depth_v2_labeled.mat", raw / "splits.mat"
         for path in (mat_path, splits_path):
@@ -287,6 +292,7 @@ class DataCollector:
         return {"samples": n, "train": len(train), "test": len(test)}
 
     def _sun_paths(self) -> dict:
+        """Paths of the SUN RGB-D toolbox metadata, 2D segmentation and train/test split files."""
         toolbox = self.cfg.raw / "sunrgbd" / "SUNRGBDtoolbox"
         return {
             "meta": toolbox / "Metadata" / "SUNRGBDMeta.mat",
@@ -314,6 +320,7 @@ class DataCollector:
         return samples
 
     def _verify_sun(self) -> dict:
+        """Checks the SUN RGB-D toolbox files, that every image is in exactly one split and that sample files exist."""
         paths = self._sun_paths()
         for path in paths.values():
             if not path.exists():
@@ -437,6 +444,7 @@ class DataCollector:
         return self._write_rows(dataset, rows)
 
     def _prepare_nyu(self) -> Path:
+        """Writes NYU samples as RGB JPEG + uint16 mm depth / label PNGs and the index; existing files are skipped."""
         raw = self.cfg.raw / "nyu_depth_v2"
         out = self.cfg.processed / "nyu_depth_v2"
         out.mkdir(parents=True, exist_ok=True)
@@ -487,6 +495,7 @@ class DataCollector:
         return self._write_index("nyu_depth_v2", rows, classes)
 
     def _prepare_sun(self) -> Path:
+        """Writes SUN samples (37-class labels, mm depth), the index and the 3D boxes; existing files are skipped."""
         out = self.cfg.processed / "sunrgbd"
         out.mkdir(parents=True, exist_ok=True)
         log.info("Reading SUN metadata (this takes a while)...")

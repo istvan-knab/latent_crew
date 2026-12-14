@@ -1,4 +1,10 @@
-"""Print the structure of a .mat file (both old MATLAB and v7.3/HDF5)."""
+"""Print the structure of a .mat file (both old MATLAB and v7.3/HDF5).
+
+Debug helper used while writing the extractors (data/src/extractors.py) for the dataset .mat files.
+
+Usage:
+    python data/scripts/inspect_mat.py data/raw/nyu_depth_v2/splits.mat
+"""
 import sys
 
 import h5py
@@ -6,7 +12,8 @@ import numpy as np
 import scipy.io
 
 
-def show(name, value, indent=0):
+def show(name: str, value, indent: int = 0) -> None:
+    """Prints one variable of an old-format .mat file, recursing into structs and the first cell entry."""
     pad = "  " * indent
     if isinstance(value, np.ndarray) and value.dtype.names:  # MATLAB struct
         print(f"{pad}{name}: struct {value.shape}, fields: {value.dtype.names}")
@@ -25,7 +32,10 @@ def show(name, value, indent=0):
 
 
 def show_h5(f: h5py.File) -> None:
-    def visit(name, obj):
+    """Prints every dataset of a v7.3 (HDF5) .mat file; for reference arrays also what the first one points to."""
+
+    def visit(name: str, obj) -> None:
+        """Called by h5py for every group and dataset in the file."""
         if name.startswith("#refs#"):  # internal storage, thousands of entries
             return
         print(name, getattr(obj, "shape", ""), getattr(obj, "dtype", ""))
@@ -40,7 +50,8 @@ def show_h5(f: h5py.File) -> None:
     f.visititems(visit)
 
 
-def main(path):
+def main(path: str) -> None:
+    """Picks the HDF5 or the old MATLAB reader for the given file."""
     if h5py.is_hdf5(path):
         with h5py.File(path, "r") as f:
             show_h5(f)

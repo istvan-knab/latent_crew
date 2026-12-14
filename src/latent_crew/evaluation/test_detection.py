@@ -11,10 +11,10 @@ Usage:
 
 import argparse
 import json
-from pathlib import Path
 
 from latent_crew.data.detection_dataset import build_yolo_dataset
 from latent_crew.detection_config import DetectionConfig
+from latent_crew.utils.runtime import yolo_device
 
 
 def parse_args() -> argparse.Namespace:
@@ -32,9 +32,7 @@ def main() -> None:
     if args.device is not None:
         config.hardware.device = args.device
 
-    import torch
-
-    device = "0" if (config.hardware.device == "cuda" and torch.cuda.is_available()) else "cpu"
+    device = yolo_device(config.hardware.device)
 
     data_yaml = build_yolo_dataset(
         processed_root=config.dataset.root,

@@ -7,6 +7,7 @@ import random
 import subprocess
 import time
 from collections import Counter
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -77,6 +78,7 @@ def _hist_stats(hist: np.ndarray, scale: float = 255, digits: int = 4) -> dict:
     cdf = np.cumsum(hist) / n
 
     def pct(p: float) -> float:
+        """Value at the p-th percentile, read from the cumulative histogram."""
         return round(int(np.searchsorted(cdf, p / 100)) / scale, digits)
 
     return {
@@ -176,6 +178,12 @@ def _near_duplicates(hashes: list[np.ndarray], splits: list[str], ids: list[str]
 
 
 class DataEvaluator:
+    """Quality checks on the processed datasets: folder structure, RGB, depth, labels and RGB-depth alignment.
+
+    `evaluate` runs every check and returns one result dict; `write_reports` saves it as JSON + Markdown
+    (data/reports/) together with the list of problematic samples.
+    """
+
     def __init__(self, data_root: Path) -> None:
         self.data_root = Path(data_root)
         self.cfg = load_config(self.data_root)
@@ -258,6 +266,7 @@ class DataEvaluator:
 
     def _problem(self, dataset: str, sample_id: str, check: str, kind: str,
                  message: str) -> None:
+        """Records one problem of a sample; its severity (error / warning) follows from the issue kind."""
         severity = "error" if kind in ERROR_KINDS else "warning"
         # Keep messages machine-independent: paths relative to processed/
         # (error texts may quote the path as a repr, with doubled backslashes)
@@ -266,6 +275,14 @@ class DataEvaluator:
             message = message.replace(p, "")
         self.problems.append({"dataset": dataset, "id": sample_id, "check": check,
                               "kind": kind, "severity": severity, "message": message})
+
+    def _flagger(self, dataset: str, check: str, flagged: dict[str, list]) -> Callable[[str, str, str], None]:
+        """Returns flag(kind, sample_id, message) for one check: lists the sample under flagged[kind]
+        and records it as a problem (shared by the RGB, depth, label and alignment checks)."""
+        def flag(kind: str, sample_id: str, message: str) -> None:
+            flagged[kind].append(sample_id)
+            self._problem(dataset, sample_id, check, kind, message)
+        return flag
 
     def evaluate_structure(self, dataset: str) -> dict:
         """File counts, splits, missing or unreadable files, formats and resolutions."""
@@ -367,9 +384,7 @@ class DataEvaluator:
         flagged = {k: [] for k in ("dark", "bright", "low_contrast", "bad_channels",
                                    "unreadable")}
 
-        def flag(kind: str, sample_id: str, message: str) -> None:
-            flagged[kind].append(sample_id)
-            self._problem(dataset, sample_id, "rgb", kind, message)
+        flag = self._flagger(dataset, "rgb", flagged)
 
         for r in tqdm(rows, desc=f"RGB {dataset}", unit="sample"):
             try:
@@ -436,9 +451,7 @@ class DataEvaluator:
         flagged = {k: [] for k in ("unreadable", "bad_format", "empty", "low_valid",
                                    "constant")}
 
-        def flag(kind: str, sample_id: str, message: str) -> None:
-            flagged[kind].append(sample_id)
-            self._problem(dataset, sample_id, "depth", kind, message)
+        flag = self._flagger(dataset, "depth", flagged)
 
         for r in tqdm(rows, desc=f"Depth {dataset}", unit="sample"):
             maps = {}
@@ -541,9 +554,7 @@ class DataEvaluator:
         flagged = {k: [] for k in ("unreadable", "bad_format", "bad_values", "unlabeled",
                                    "bad_box_2d", "bad_box_3d")}
 
-        def flag(kind: str, sample_id: str, message: str) -> None:
-            flagged[kind].append(sample_id)
-            self._problem(dataset, sample_id, "labels", kind, message)
+        flag = self._flagger(dataset, "labels", flagged)
 
         for r in tqdm(rows, desc=f"Labels {dataset}", unit="sample"):
             maps = {}
@@ -699,9 +710,7 @@ class DataEvaluator:
         flagged = {k: [] for k in ("unreadable", "size_mismatch", "misaligned",
                                    "duplicate")}
 
-        def flag(kind: str, sample_id: str, message: str) -> None:
-            flagged[kind].append(sample_id)
-            self._problem(dataset, sample_id, "alignment", kind, message)
+        flag = self._flagger(dataset, "alignment", flagged)
 
         shifts, scores, hashes, dhashes, splits, ids = Counter(), [], {}, [], [], []
         sensor_dist: dict[str, Counter] = {}
@@ -834,6 +843,7 @@ def _table(header: list, rows: list[list]) -> list[str]:
 
 
 def _pct(value: float | None) -> str:
+    """Ratio as a percent string for the Markdown report ("-" when missing)."""
     return "-" if value is None else f"{100 * value:.1f} %"
 
 

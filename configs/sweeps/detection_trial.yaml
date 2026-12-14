@@ -1,0 +1,9 @@
+# Base config of one detection sweep trial (configs/sweeps/detection.yaml merges the sampled values into it).
+# 15 epochs instead of the 20-epoch baseline so a sweep fits in a reasonable time; the best trial's values are then
+# retrained at the baseline length (configs/experiments/detection_sweep_best.yaml), so it compares 1:1 to the baseline.
+base: ../detection.yaml
+experiment:
+  name: sweep # replaced by the W&B run id; runs go to checkpoints/sweeps/<sweep_id>/<run_id>/
+training:
+  epochs: 15
+  close_mosaic: 5 # mosaic off for the last 5 of 15 epochs (the baseline's 10 would be most of a trial)

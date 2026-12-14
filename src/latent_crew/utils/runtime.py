@@ -28,6 +28,11 @@ def resolve_device(name: str) -> torch.device:
     return torch.device(name)
 
 
+def yolo_device(name: str) -> str:
+    """Ultralytics device string ("0" = first CUDA GPU, else "cpu"); fails like `resolve_device` if CUDA is missing."""
+    return "0" if resolve_device(name).type == "cuda" else "cpu"
+
+
 def autocast(device: torch.device, enabled: bool) -> contextlib.AbstractContextManager:
     """bfloat16 mixed precision on CUDA (no GradScaler needed, unlike float16); full precision elsewhere."""
     if enabled and device.type == "cuda":
