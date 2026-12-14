@@ -62,7 +62,7 @@ The methods are trained and evaluated on the indoor RGB-D dataset **SUN RGB-D** 
 | --- | --- | --- | --- |
 | 1 | Data sources and download scripts, data exploration and visualisation, train/validation/test data preparation | [`docs/milestones/milestone_1.ipynb`](docs/milestones/milestone_1.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/istvan-knab/latent_crew/blob/main/docs/milestones/milestone_1.ipynb)<br>Data code and description: [`data/`](data/README.md) | ✅ Done |
 | 2 | Efficient data loading, training and evaluation with standard metrics for segmentation and 2D detection; segmentation training-optimisation experiments and hyperparameter sweep | [How to run the training](#-how-to-run-the-training), [Evaluation metrics](#-evaluation-metrics), [`configs/experiments/`](configs/experiments) | ✅ Done |
-| 3 | Final submission: working, hyperparameter-optimised object detection and semantic segmentation running live on hardware (Intel RealSense D435i camera) | [`demo/`](demo/README.md) | 🚧 In progress |
+| 3 | Final submission: working, hyperparameter-optimised object detection and semantic segmentation running live on hardware (Intel RealSense D435i camera) | [Live demo](#-live-demo), [`demo/`](demo/README.md) | ✅ Done |
 
 <details>
 <summary><b>Run the Milestone 1 notebook locally</b></summary>
@@ -145,7 +145,7 @@ Run the evaluation on a trained checkpoint:
 # Segmentation: prints the table, writes <checkpoint>_test_metrics.json, logs a W&B run tagged `evaluation`
 scripts/test_segmentation.sh configs/segmentation.yaml checkpoints/sunrgbd_rgbd_resnet50_deeplabv3plus/best.pt
 # Detection: prints the metrics, writes checkpoints/<experiment.name>/metrics_test.json
-scripts/test_detection.sh configs/detection.yaml checkpoints/sunrgbd_yolo26n_2d/weights/best.pt test
+scripts/test_detection.sh configs/detection.yaml checkpoints/sunrgbd_yolo26n_2d/best.pt test
 ```
 
 In Docker, prefix the same commands with `docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml run --rm latent-crew`.
@@ -174,15 +174,35 @@ docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml run
 
 Baseline config: `configs/detection.yaml` (YOLO26 nano, COCO-pretrained, 640 px, 20 epochs). On the first run the script builds a YOLO-format dataset from the SUN RGB-D 2D boxes into `data/processed/sunrgbd_yolo/` (the most frequent classes, same train/val/test split as segmentation) and reuses it afterwards. Weights, curves, confusion matrix and `results.csv` go to `checkpoints/<experiment.name>/`.
 
-## 📷 Live demo
-
-Live RGB + depth view of a plugged-in Intel RealSense D435i (runs locally with uv, no Docker; `q` or Esc quits):
+**Hyperparameter optimisation.** One W&B sweep (Bayesian search on val mAP@0.5:0.95, Hyperband early termination) defined in `configs/sweeps/detection.yaml` tunes the optimiser (SGD / AdamW, initial and final LR, momentum, weight decay, warmup, cosine schedule, batch size) and the augmentation (HSV jitter, translate, scale, mosaic, MixUp). Trials train 15 epochs (`configs/sweeps/detection_trial.yaml`); afterwards the best trial is written to `configs/experiments/detection_sweep_best.yaml` and retrained at the 20-epoch baseline length automatically, so it compares directly to the baseline:
 
 ```bash
-demo/realsense_stream.sh            # add --sudo on macOS if the camera is not found
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml run --rm latent-crew \
+  scripts/sweep_detection.sh configs/sweeps/detection.yaml 25
 ```
 
-Requirements, supported platforms and options: [`demo/README.md`](demo/README.md).
+The script prints the sweep path (`entity/latent-crew/<sweep_id>`); a second agent can join it with `scripts/sweep_detection.sh --no-final <sweep path> [trials]`. The final model is `checkpoints/sunrgbd_yolo26n_2d_sweep_best/best.pt`.
+
+## 📷 Live demo
+
+The trained models run live on a camera stream and draw their result over the image: semantic segmentation as a coloured overlay with the largest classes listed, 2D detection as labelled boxes, or both. It runs locally with uv (no Docker: it needs the camera and a screen), on a CUDA GPU, an Apple GPU (MPS) or the CPU.
+
+1. Copy the checkpoints trained on the DGX into `demo/models/` (gitignored), e.g.
+
+   ```bash
+   scp dgx:~/Documents/computer_vision/latent_crew/checkpoints/<segmentation experiment>/best.pt demo/models/segmentation.pt
+   scp dgx:~/Documents/computer_vision/latent_crew/checkpoints/sunrgbd_yolo26n_2d/best.pt demo/models/detection.pt
+   ```
+
+2. Start the demo and switch modes with the keys `s` segmentation, `d` detection, `b` both, `c` camera only, `q` quit:
+
+   ```bash
+   demo/live_demo.sh                       # webcam 0 (colour only)
+   demo/live_demo.sh --camera 1            # another camera, e.g. the D435i colour stream (list: demo/webcam_stream.sh --list)
+   demo/live_demo.sh --source realsense    # RealSense RGB-D: depth goes into the RGB-D model (add --sudo on macOS if needed)
+   ```
+
+The segmentation model is RGB-D. With a colour-only camera every pixel gets the dataset's mean depth, so the model still runs but effectively as an RGB-only model (shown in the window); for real depth use `--source realsense`. Details, options and the plain camera viewers: [`demo/README.md`](demo/README.md).
 
 ## 📁 Repository structure
 
@@ -190,7 +210,7 @@ Requirements, supported platforms and options: [`demo/README.md`](demo/README.md
 assets/     README banner and roadmap images and the scripts that draw them
 configs/    YAML configs: segmentation.yaml and detection.yaml baselines, experiments/, sweeps/
 data/       dataset download, preparation and evaluation (see data/README.md)
-demo/       live camera demo (RealSense viewer, demo checkpoints)
+demo/       live demo: segmentation / detection on a camera stream, camera viewers, demo checkpoints
 docker/     Dockerfile, docker-compose.yml, GPU override
 docs/       milestone notebooks (docs/milestones/)
 scripts/    entry-point shell scripts (train, test, sweep, visualise)

@@ -4,7 +4,7 @@ Mirrors the style of ``latent_crew.config`` (segmentation) but holds the keys th
 Loading this module does not import torch or ultralytics, so it stays cheap to parse a config.
 """
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict
 
@@ -36,15 +36,40 @@ class ModelConfig:
 
 @dataclass
 class TrainingConfig:
-    """Optimisation hyperparameters passed through to ultralytics (``training:``)."""
+    """Optimisation hyperparameters passed through to ultralytics (``training:``).
+
+    Defaults are the ultralytics defaults. With ``optimizer: auto`` ultralytics chooses the optimizer, ``lr0`` and
+    ``momentum`` itself and ignores the values here, so the sweep always sets an explicit optimizer.
+    """
 
     epochs: int
     batch_size: int
     optimizer: str = "auto"
-    lr0: float = 0.01
+    lr0: float = 0.01  # initial LR
+    lrf: float = 0.01  # final LR = lr0 * lrf
+    momentum: float = 0.937  # SGD momentum / Adam beta1
+    weight_decay: float = 0.0005
+    warmup_epochs: float = 3.0
+    cos_lr: bool = False  # cosine instead of linear LR decay
+    close_mosaic: int = 10  # turn mosaic off for the last N epochs
     patience: int = 15
     workers: int = 8
     cache: bool = False
+
+
+@dataclass
+class AugmentationConfig:
+    """Ultralytics train-time augmentation (``augmentation:``); defaults are the ultralytics defaults."""
+
+    hsv_h: float = 0.015  # hue jitter fraction
+    hsv_s: float = 0.7  # saturation jitter fraction
+    hsv_v: float = 0.4  # brightness jitter fraction
+    degrees: float = 0.0  # rotation (+/- degrees)
+    translate: float = 0.1  # translation (+/- fraction)
+    scale: float = 0.5  # scale gain (+/-)
+    fliplr: float = 0.5  # horizontal flip probability
+    mosaic: float = 1.0  # mosaic probability
+    mixup: float = 0.0  # MixUp probability
 
 
 @dataclass
@@ -72,6 +97,7 @@ class DetectionConfig:
     training: TrainingConfig
     hardware: HardwareConfig
     logging: LoggingConfig
+    augmentation: AugmentationConfig = field(default_factory=AugmentationConfig)
 
     def __post_init__(self) -> None:
         self._validate()
@@ -86,6 +112,7 @@ class DetectionConfig:
             training=TrainingConfig(**raw["training"]),
             hardware=HardwareConfig(**raw["hardware"]),
             logging=LoggingConfig(**raw["logging"]),
+            augmentation=AugmentationConfig(**raw.get("augmentation", {})),  # optional section
         )
 
     @classmethod
@@ -110,7 +137,7 @@ class DetectionConfig:
 
     def _validate(self) -> None:
         """Fails early with a readable message instead of deep inside training."""
-        d, t = self.dataset, self.training
+        d, t, a = self.dataset, self.training, self.augmentation
         if d.name != "sunrgbd":
             raise ValueError("Only SUN RGB-D is supported for 2D detection (dataset.name: sunrgbd)")
         if d.num_classes <= 0:
@@ -121,6 +148,10 @@ class DetectionConfig:
             raise ValueError("model.imgsz must be a multiple of 32 (YOLO stride)")
         if min(t.epochs, t.batch_size, t.workers) <= 0:
             raise ValueError("training.epochs, batch_size and workers must be positive")
+        if t.lr0 <= 0 or not 0 < t.lrf <= 1 or t.weight_decay < 0 or t.warmup_epochs < 0 or t.close_mosaic < 0:
+            raise ValueError("training: lr0 > 0, 0 < lrf <= 1, weight_decay/warmup_epochs/close_mosaic >= 0")
+        if not all(0 <= p <= 1 for p in (a.hsv_h, a.hsv_s, a.hsv_v, a.translate, a.fliplr, a.mosaic, a.mixup)):
+            raise ValueError("augmentation: hsv_*, translate, fliplr, mosaic and mixup must be in [0, 1]")
         if t.patience < 0:
             raise ValueError("training.patience must be >= 0 (0 = off)")
         if t.optimizer not in ("auto", "SGD", "Adam", "AdamW", "sgd", "adam", "adamw"):

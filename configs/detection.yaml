@@ -23,10 +23,27 @@ training:
   epochs: 20 # reproducible baseline; raise for a longer run (the ticket allows imperfect accuracy)
   batch_size: 16 # fits comfortably in 16 GB VRAM at imgsz 640
   optimizer: auto # ultralytics picks AdamW/SGD and the LR; set lr0 to override
-  lr0: 0.01
+  lr0: 0.01 # initial LR (ignored with optimizer: auto)
+  lrf: 0.01 # final LR = lr0 * lrf
+  momentum: 0.937 # SGD momentum / Adam beta1 (ignored with optimizer: auto)
+  weight_decay: 0.0005
+  warmup_epochs: 3.0
+  cos_lr: false # cosine instead of linear LR decay
+  close_mosaic: 10 # turn mosaic off for the last N epochs
   patience: 10 # early-stopping patience in epochs (0 = off)
   workers: 8
   cache: false # true caches images in RAM; SUN RGB-D is ~5k train images, keep off by default
+
+augmentation: # ultralytics train-time augmentation (ultralytics defaults); tuned by configs/sweeps/detection.yaml
+  hsv_h: 0.015
+  hsv_s: 0.7
+  hsv_v: 0.4
+  degrees: 0.0
+  translate: 0.1
+  scale: 0.5
+  fliplr: 0.5
+  mosaic: 1.0
+  mixup: 0.0
 
 hardware:
   device: cuda # cuda | cpu; fails early if cuda is requested but unavailable
