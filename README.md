@@ -51,6 +51,7 @@ The methods are trained and evaluated on the indoor RGB-D dataset **SUN RGB-D** 
 | **Detection model** | Ultralytics YOLO26 (nano, COCO-pretrained), RGB input, 2D boxes from the SUN RGB-D metadata |
 | **Training** | NVIDIA DGX Spark, bf16 AMP, experiments and sweeps tracked in Weights & Biases |
 | **Real-world evaluation** | Live inference on an Intel RealSense D435i RGB-D camera |
+| **Report** | [`docs/report.pdf`](docs/report.pdf) (draft): method, experiments, results and the AI usage declaration |
 
 ## 🗺️ Project plan
 
@@ -212,10 +213,20 @@ configs/    YAML configs: segmentation.yaml and detection.yaml baselines, experi
 data/       dataset download, preparation and evaluation (see data/README.md)
 demo/       live demo: segmentation / detection on a camera stream, camera viewers, demo checkpoints
 docker/     Dockerfile, docker-compose.yml, GPU override
-docs/       milestone notebooks (docs/milestones/)
-scripts/    entry-point shell scripts (train, test, sweep, visualise)
+docs/       project report (report.pdf, draft) and milestone notebooks (docs/milestones/)
+scripts/    entry-point shell scripts (train, test, sweep)
 src/        latent_crew package (data, models, training, evaluation, utils)
 ```
+
+## 🤖 AI usage
+
+In line with the course rules, we state how AI tools were used in this project (the same declaration closes the [report](docs/report.pdf)):
+
+- **Code:** the software architecture was designed entirely by the authors; [Claude Code](https://claude.com/claude-code) (Anthropic) was used to implement individual components within this architecture.
+- **Repository and stack:** the branching strategy and the pull requests, as well as the selection and setup of the software stack (PyTorch, Weights & Biases sweeps, Docker, tmux, uv), were handled entirely by the authors.
+- **Literature research:** roughly half by the authors and half with a Claude-based agent.
+- **Report:** the content and structure were specified by the authors section by section; Claude was only used to phrase these instructions as English text, and every statement was checked against this repository.
+- **Review:** all submitted work, code and report alike, was fully reviewed by the authors.
 
 ## 📄 License
 

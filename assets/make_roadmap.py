@@ -47,8 +47,8 @@ MILESTONES = [
     Milestone("Basic\nsegmentation", "seg", 3.4, "done"),
     Milestone("Basic\ndetection", "det", 3.4, "done"),
     Milestone("Hyperparameter-optimised\nsegmentation", "seg", 5.4, "done"),
-    Milestone("Hyperparameter-optimised\ndetection", "det", 5.4, "todo"),
-    Milestone("Deploy to camera", "main", 7.2, "todo"),
+    Milestone("Hyperparameter-optimised\ndetection", "det", 5.4, "done"),
+    Milestone("Deploy to camera", "main", 7.2, "done"),
 ]
 
 
